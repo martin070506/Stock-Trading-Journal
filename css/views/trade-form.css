@@ -1,0 +1,150 @@
+/* Add, edit and close trade dialogs. */
+
+/* Layout */
+.form-columns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-5);
+}
+
+.form-column {
+  display: grid;
+  align-content: start;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.form-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-4);
+}
+
+.form-legend {
+  color: var(--text-muted);
+  font-size: var(--text-small);
+}
+
+fieldset.field {
+  padding: 0;
+  border: 0;
+}
+
+fieldset.field .field-label {
+  margin-bottom: var(--space-1);
+  padding: 0;
+}
+
+.field .input {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Ticker suggestions */
+.combobox {
+  position: relative;
+}
+
+.suggestions {
+  position: absolute;
+  top: calc(100% + var(--space-1));
+  right: 0;
+  left: 0;
+  z-index: 3;
+  max-height: 60vh;
+  padding: var(--space-1);
+  overflow-y: auto;
+  border: var(--line) solid var(--control-border);
+  border-radius: var(--radius-control);
+  background: var(--surface-raised);
+  box-shadow: var(--shadow);
+}
+
+.suggestion {
+  display: grid;
+  grid-template-columns: auto minmax(6ch, auto) 1fr auto;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--control-height);
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-small);
+  cursor: pointer;
+}
+
+.suggestion:hover {
+  background: var(--surface-hover);
+}
+
+.suggestion[aria-selected="true"] {
+  background: var(--accent-soft);
+}
+
+.suggestion-symbol {
+  font-weight: var(--weight-strong);
+}
+
+.suggestion-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.suggestion-name,
+.suggestion-exchange {
+  color: var(--text-muted);
+  font-size: var(--text-small);
+}
+
+.suggestion-custom {
+  grid-column: 1 / -1;
+}
+
+/* Chart image field */
+.image-drop {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: var(--line) dashed var(--control-border);
+  border-radius: var(--radius-control);
+  background: var(--bg);
+  text-align: center;
+}
+
+.image-drop[data-dragging="true"] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.image-drop[aria-busy="true"] {
+  opacity: 0.6;
+}
+
+.image-drop-prompt {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
+  padding: var(--space-4) 0;
+  color: var(--text-muted);
+  font-size: var(--text-small);
+}
+
+.image-drop-preview {
+  display: block;
+  max-width: 100%;
+  max-height: 220px;
+  border-radius: var(--radius-small);
+}
+
+/* Narrow screens */
+@media (max-width: 760px) {
+  .form-columns {
+    grid-template-columns: 1fr;
+    gap: var(--space-4);
+  }
+}
+
+@media (max-width: 420px) {
+  .suggestion-exchange {
+    display: none;
+  }
+}

@@ -1,0 +1,21 @@
+/* Settings view. */
+
+/* Layout */
+.settings-panels {
+  display: grid;
+  gap: var(--space-4);
+  max-width: var(--reading-width);
+}
+
+.settings-panel {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.settings-panel .form-pair {
+  align-items: end;
+}
+
+.settings-message:empty {
+  display: none;
+}

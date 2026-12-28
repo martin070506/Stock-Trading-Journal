@@ -1,0 +1,512 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <!-- The browser blocks every connection except the logo service and the three AI providers. "data:" lets SQLite load itself. -->
+  <meta http-equiv="Content-Security-Policy" content="connect-src data: https://api.anthropic.com https://api.openai.com https://generativelanguage.googleapis.com; img-src blob: data: https://api.elbstream.com; object-src 'none'; base-uri 'none'">
+  <title>Stock Notebook</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23131518'/%3E%3Cpath d='M7 21l6-7 5 4 7-9' fill='none' stroke='%238fd3e3' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/views/trades.css">
+  <link rel="stylesheet" href="css/views/trade-form.css">
+  <link rel="stylesheet" href="css/views/review.css">
+  <link rel="stylesheet" href="css/views/settings.css">
+</head>
+<body>
+
+  <!-- Icon sprite: every icon in the app, drawn as strokes on a 24 px grid -->
+  <svg hidden>
+    <symbol id="icon-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="icon-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+    <symbol id="icon-image" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 16l5-5 4 4 3-3 6 5"/></symbol>
+    <symbol id="icon-arrow-up" viewBox="0 0 24 24"><path d="M7 17L17 7M9 7h8v8"/></symbol>
+    <symbol id="icon-arrow-down" viewBox="0 0 24 24"><path d="M7 7l10 10M17 9v8H9"/></symbol>
+  </svg>
+
+  <!-- Full-page message: another tab is open, or the data could not be read -->
+  <main id="blocking-message" class="empty-state" role="alert" hidden>
+    <h1 id="blocking-title"></h1>
+    <p id="blocking-text"></p>
+  </main>
+
+  <div id="app">
+
+    <!-- Header and navigation -->
+    <header class="app-header">
+      <div class="app-header-inner">
+        <span class="app-name">Stock Notebook</span>
+        <nav class="app-nav" aria-label="Main">
+          <button type="button" class="nav-button" data-show-view="trades" aria-current="page">Trades</button>
+          <button type="button" class="nav-button" data-show-view="review">Review trades</button>
+          <button type="button" class="nav-button" data-show-view="settings">Settings</button>
+        </nav>
+        <button type="button" class="button button-primary" data-add-trade>
+          <svg class="icon" aria-hidden="true"><use href="#icon-plus"/></svg>
+          Add trade
+        </button>
+      </div>
+    </header>
+
+    <main class="app-main">
+
+      <!-- View: trades table -->
+      <section data-view="trades" aria-labelledby="trades-title">
+        <div class="view-header">
+          <h1 id="trades-title">Trades</h1>
+          <p id="trades-summary" class="muted" role="status"></p>
+        </div>
+
+        <!-- Quiet backup reminder -->
+        <p id="backup-reminder" class="notice" hidden>
+          <span id="backup-reminder-text"></span>
+          <button type="button" class="link-button" data-export-backup>Export backup</button>
+        </p>
+
+        <!-- Filters -->
+        <div id="trades-toolbar" class="toolbar" hidden>
+          <div id="trades-filters" class="chip-row" role="group" aria-label="Filters">
+            <button type="button" class="chip" data-filter="all">All</button>
+            <button type="button" class="chip" data-filter="recentOnly" data-value="true">Last 30 days</button>
+            <button type="button" class="chip" data-filter="outcome" data-value="open">Open</button>
+            <button type="button" class="chip" data-filter="outcome" data-value="winner">Winners</button>
+            <button type="button" class="chip" data-filter="outcome" data-value="loser">Losers</button>
+            <span class="chip-divider" aria-hidden="true"></span>
+            <button type="button" class="chip" data-filter="direction" data-value="long">Long</button>
+            <button type="button" class="chip" data-filter="direction" data-value="short">Short</button>
+          </div>
+          <div class="toolbar-inputs">
+            <label class="toolbar-date">From <input id="filter-from" class="input input-small" type="date"></label>
+            <label class="toolbar-date">To <input id="filter-to" class="input input-small" type="date"></label>
+            <input id="filter-search" class="input input-small" type="search" placeholder="Search ticker" aria-label="Search ticker or company">
+            <button type="button" id="filters-clear" class="link-button" data-clear-filters hidden>Clear filters</button>
+          </div>
+        </div>
+
+        <!-- Skeleton, visible until the database is open -->
+        <div id="trades-loading" role="status">
+          <span class="visually-hidden">Loading your trades</span>
+          <div class="table-skeleton" aria-hidden="true">
+            <div class="table-skeleton-row"><span class="skeleton"></span><span class="skeleton"></span><span class="skeleton"></span><span class="skeleton"></span><span class="skeleton"></span></div>
+            <div class="table-skeleton-row"><span class="skeleton"></span><span class="skeleton"></span><span class="skeleton"></span><span class="skeleton"></span><span class="skeleton"></span></div>
+            <div class="table-skeleton-row"><span class="skeleton"></span><span class="skeleton"></span><span class="skeleton"></span><span class="skeleton"></span><span class="skeleton"></span></div>
+            <div class="table-skeleton-row"><span class="skeleton"></span><span class="skeleton"></span><span class="skeleton"></span><span class="skeleton"></span><span class="skeleton"></span></div>
+            <div class="table-skeleton-row"><span class="skeleton"></span><span class="skeleton"></span><span class="skeleton"></span><span class="skeleton"></span><span class="skeleton"></span></div>
+            <div class="table-skeleton-row"><span class="skeleton"></span><span class="skeleton"></span><span class="skeleton"></span><span class="skeleton"></span><span class="skeleton"></span></div>
+          </div>
+        </div>
+
+        <!-- Empty state: nothing has been added yet -->
+        <div id="trades-empty" class="empty-state" hidden>
+          <h2>No trades yet</h2>
+          <p>Log your first trade with its prices, your reason for entering and a screenshot of the chart.</p>
+          <button type="button" class="button button-primary" data-add-trade>Add trade</button>
+        </div>
+
+        <!-- Empty state: the filters hide everything -->
+        <div id="trades-no-match" class="empty-state" hidden>
+          <h2>Nothing matches these filters</h2>
+          <p>Try fewer filters or a wider date range.</p>
+          <button type="button" class="button" data-clear-filters>Clear filters</button>
+        </div>
+
+        <!-- Table. Rows are built in js/ui/views/trades-table.js -->
+        <table id="trades-table" class="trades-table" hidden>
+          <thead>
+            <tr>
+              <th scope="col" class="column-ticker"><button type="button" class="sort-button" data-sort="ticker">Ticker</button></th>
+              <th scope="col" class="column-direction"><button type="button" class="sort-button" data-sort="direction">Direction</button></th>
+              <th scope="col" class="column-entryDate"><button type="button" class="sort-button" data-sort="entryDate">Entry date</button></th>
+              <th scope="col" class="column-entryPrice numeric"><button type="button" class="sort-button" data-sort="entryPrice">Entry</button></th>
+              <th scope="col" class="column-stopLoss numeric"><button type="button" class="sort-button" data-sort="stopLoss">Stop loss</button></th>
+              <th scope="col" class="column-takeProfit numeric"><button type="button" class="sort-button" data-sort="takeProfit">Take profit</button></th>
+              <th scope="col" class="column-exitPrice numeric"><button type="button" class="sort-button" data-sort="exitPrice">Exit</button></th>
+              <th scope="col" class="column-profit numeric"><button type="button" class="sort-button" data-sort="profit">P/L</button></th>
+              <th scope="col" class="column-riskReward numeric"><button type="button" class="sort-button" data-sort="riskReward">Risk/reward</button></th>
+              <th scope="col" class="column-status"><button type="button" class="sort-button" data-sort="status">Status</button></th>
+              <th scope="col" class="column-chart">Chart</th>
+            </tr>
+          </thead>
+          <tbody id="trades-body"></tbody>
+        </table>
+        <div id="trades-more" aria-hidden="true"></div>
+      </section>
+
+      <!-- View: AI review -->
+      <section data-view="review" aria-labelledby="review-title" hidden>
+        <div class="view-header">
+          <h1 id="review-title">Review trades</h1>
+        </div>
+
+        <!-- Choosing trades. Nothing is sent until the button is pressed -->
+        <div id="review-selection">
+          <div id="review-empty" class="empty-state" hidden>
+            <h2>No trades to review yet</h2>
+            <p>Add a trade first. Then an AI model can review your reasoning, timing and risk.</p>
+            <button type="button" class="button button-primary" data-add-trade>Add trade</button>
+          </div>
+          <div id="review-picker">
+            <div id="review-picks" class="chip-row" role="group" aria-label="Quick picks">
+              <button type="button" class="chip" data-pick="all">All</button>
+              <button type="button" class="chip" data-pick="losers">Losers</button>
+              <button type="button" class="chip" data-pick="winners">Winners</button>
+              <button type="button" class="chip" data-pick="open">Open</button>
+              <button type="button" class="chip" data-pick="recent">Last 30 days</button>
+              <button type="button" class="chip" data-pick="unreviewed">Not reviewed yet</button>
+              <button type="button" class="chip" data-pick="none">None</button>
+            </div>
+            <table class="trades-table">
+              <thead>
+                <tr>
+                  <th scope="col" class="column-select"><span class="visually-hidden">Selected</span></th>
+                  <th scope="col">Ticker</th>
+                  <th scope="col">Direction</th>
+                  <th scope="col" class="column-entryDate">Entry date</th>
+                  <th scope="col" class="numeric">P/L</th>
+                  <th scope="col" class="column-reviewed">Review</th>
+                </tr>
+              </thead>
+              <tbody id="review-body"></tbody>
+            </table>
+            <div id="review-more" aria-hidden="true"></div>
+            <div class="review-send">
+              <div class="review-send-text">
+                <strong id="review-count" role="status"></strong>
+                <span id="review-recipient" class="muted"></span>
+                <span id="review-no-key" class="notice" hidden>
+                  You need an API key first.
+                  <button type="button" id="review-open-settings" class="link-button">Open settings</button>
+                </span>
+              </div>
+              <button type="button" id="review-start" class="button button-primary" disabled>Send trades</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Progress and results -->
+        <div id="review-results" hidden>
+          <div class="review-progress">
+            <div>
+              <p id="review-status" role="status"></p>
+              <p id="review-error" class="message-error" role="alert"></p>
+            </div>
+            <div class="button-row">
+              <button type="button" id="review-cancel" class="button">Cancel</button>
+              <button type="button" id="review-retry" class="button button-primary" hidden>Retry failed</button>
+              <button type="button" id="review-new" class="button" hidden>Review other trades</button>
+            </div>
+          </div>
+          <div id="review-summary" class="review-list-of-cards"></div>
+          <div id="review-cards" class="review-list-of-cards"></div>
+        </div>
+      </section>
+
+      <!-- View: settings -->
+      <section data-view="settings" aria-labelledby="settings-title" hidden>
+        <div class="view-header">
+          <h1 id="settings-title">Settings</h1>
+        </div>
+        <div class="settings-panels">
+
+          <!-- AI review: provider, key and model -->
+          <section class="panel" aria-labelledby="ai-title">
+            <form id="ai-form" class="settings-panel" novalidate autocomplete="off">
+              <h2 id="ai-title">AI review</h2>
+              <fieldset class="field">
+                <legend class="field-label">Provider</legend>
+                <div class="segmented">
+                  <label><input type="radio" name="provider" value="claude">Claude</label>
+                  <label><input type="radio" name="provider" value="openai">ChatGPT</label>
+                  <label><input type="radio" name="provider" value="gemini">Gemini</label>
+                </div>
+              </fieldset>
+              <div class="field">
+                <label id="ai-key-label" class="field-label" for="ai-key">API key</label>
+                <div id="ai-key-entry">
+                  <input id="ai-key" class="input" type="password" autocomplete="off" spellcheck="false" placeholder="Paste your key" aria-describedby="ai-message">
+                </div>
+                <p id="ai-key-saved" hidden><span class="visually-hidden">Saved key ending in</span> <span id="ai-key-mask"></span></p>
+                <p class="field-hint"><a id="ai-key-link" target="_blank" rel="noopener"></a></p>
+              </div>
+              <div class="button-row">
+                <button type="submit" id="ai-key-save" class="button button-primary">Save key</button>
+                <button type="button" id="ai-key-test" class="button">Test key</button>
+                <button type="button" id="ai-key-remove" class="button button-destructive" hidden>Remove key</button>
+              </div>
+              <p id="ai-message" class="settings-message" role="status"></p>
+              <div class="field">
+                <label class="field-label" for="ai-model">Model</label>
+                <select id="ai-model" class="input"></select>
+                <p class="field-hint">Test your key to load every model it can use.</p>
+              </div>
+              <p class="muted">Your key is stored unencrypted in this browser. Other local HTML files opened in the same browser may be able to read it. It is wise to set a spending limit with the provider.</p>
+            </form>
+          </section>
+
+          <!-- Backup -->
+          <section class="panel settings-panel" aria-labelledby="backup-title">
+            <h2 id="backup-title">Backup</h2>
+            <p class="muted">Your trades are stored only in this browser on this computer. Clearing browser data deletes them, so export a backup regularly and keep it somewhere safe.</p>
+            <p id="backup-status"></p>
+            <div class="button-row">
+              <button type="button" class="button button-primary" data-export-backup>Export backup</button>
+              <button type="button" id="backup-import" class="button">Import backup</button>
+              <input id="backup-file" type="file" accept=".sqlite" aria-label="Backup file" hidden>
+            </div>
+            <p id="backup-message" class="settings-message" role="alert"></p>
+          </section>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Footer. The logo provider requires this link wherever logos are shown -->
+    <footer class="app-footer">
+      Logos by <a href="https://elbstream.com" target="_blank" rel="noopener">Elbstream</a>
+    </footer>
+  </div>
+
+  <!-- Dialog: add or edit a trade -->
+  <dialog id="trade-form-dialog" class="dialog dialog-wide" aria-labelledby="trade-form-title">
+    <form id="trade-form" novalidate autocomplete="off">
+      <header class="dialog-header">
+        <h2 id="trade-form-title">Add trade</h2>
+        <button type="button" class="icon-button" data-close-dialog aria-label="Close">
+          <svg class="icon" aria-hidden="true"><use href="#icon-close"/></svg>
+        </button>
+      </header>
+      <div class="dialog-body">
+        <p class="form-legend"><span class="required-mark" aria-hidden="true">*</span> Required</p>
+        <div class="form-columns">
+
+          <!-- Prices and dates -->
+          <div class="form-column">
+            <div class="field" data-field="ticker">
+              <label class="field-label" for="trade-ticker">Ticker</label>
+              <div class="combobox">
+                <input id="trade-ticker" name="ticker" class="input" type="text" maxlength="60" spellcheck="false" autocapitalize="characters" placeholder="Ticker or company name" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="trade-ticker-list" aria-describedby="trade-ticker-error">
+                <ul id="trade-ticker-list" class="suggestions" role="listbox" aria-label="Matching tickers" hidden></ul>
+              </div>
+              <p id="trade-ticker-error" class="field-error"></p>
+            </div>
+            <fieldset class="field" data-field="direction">
+              <legend class="field-label">Direction</legend>
+              <div class="segmented">
+                <label><input type="radio" name="direction" value="long" checked>Long</label>
+                <label><input type="radio" name="direction" value="short">Short</label>
+              </div>
+              <p class="field-error"></p>
+            </fieldset>
+            <div class="form-pair">
+              <div class="field" data-field="entryDate">
+                <label class="field-label" for="trade-entry-date">Entry date</label>
+                <input id="trade-entry-date" name="entryDate" class="input" type="date" aria-describedby="trade-entry-date-error">
+                <p id="trade-entry-date-error" class="field-error"></p>
+              </div>
+              <div class="field" data-field="entryPrice">
+                <label class="field-label" for="trade-entry-price">Entry price</label>
+                <input id="trade-entry-price" name="entryPrice" class="input" type="text" inputmode="decimal" aria-describedby="trade-entry-price-error">
+                <p id="trade-entry-price-error" class="field-error"></p>
+              </div>
+            </div>
+            <div class="form-pair">
+              <div class="field" data-field="stopLoss">
+                <label class="field-label" for="trade-stop-loss">Stop loss</label>
+                <input id="trade-stop-loss" name="stopLoss" class="input" type="text" inputmode="decimal" aria-describedby="trade-stop-loss-error trade-stop-loss-warning">
+                <p id="trade-stop-loss-error" class="field-error"></p>
+                <p id="trade-stop-loss-warning" class="field-warning"></p>
+              </div>
+              <div class="field" data-field="takeProfit">
+                <label class="field-label" for="trade-take-profit">Take profit</label>
+                <input id="trade-take-profit" name="takeProfit" class="input" type="text" inputmode="decimal" aria-describedby="trade-take-profit-error">
+                <p id="trade-take-profit-error" class="field-error"></p>
+              </div>
+            </div>
+            <div class="field" data-field="quantity">
+              <label class="field-label" for="trade-quantity">Quantity</label>
+              <input id="trade-quantity" name="quantity" class="input" type="text" inputmode="decimal" aria-describedby="trade-quantity-hint trade-quantity-error">
+              <p id="trade-quantity-hint" class="field-hint">Shows profit and loss in dollars as well as percent.</p>
+              <p id="trade-quantity-error" class="field-error"></p>
+            </div>
+
+            <!-- Exit, only when editing a closed trade -->
+            <div id="trade-form-exit" hidden>
+              <div class="form-pair">
+                <div class="field" data-field="exitPrice">
+                  <label class="field-label" for="trade-exit-price">Exit price</label>
+                  <input id="trade-exit-price" name="exitPrice" class="input" type="text" inputmode="decimal" aria-describedby="trade-exit-price-error trade-exit-hint">
+                  <p id="trade-exit-price-error" class="field-error"></p>
+                </div>
+                <div class="field" data-field="exitDate">
+                  <label class="field-label" for="trade-exit-date">Exit date</label>
+                  <input id="trade-exit-date" name="exitDate" class="input" type="date" aria-describedby="trade-exit-date-error trade-exit-hint">
+                  <p id="trade-exit-date-error" class="field-error"></p>
+                </div>
+              </div>
+              <p id="trade-exit-hint" class="field-hint">Clear both to reopen this trade.</p>
+            </div>
+          </div>
+
+          <!-- Reason and chart -->
+          <div class="form-column">
+            <div class="field" data-field="entryReason">
+              <label class="field-label" for="trade-reason">Why I entered</label>
+              <textarea id="trade-reason" name="entryReason" class="input" rows="5" placeholder="The setup you saw and what would prove it wrong" aria-describedby="trade-reason-error"></textarea>
+              <p id="trade-reason-error" class="field-error"></p>
+            </div>
+            <div class="field" data-field="image" role="group" aria-labelledby="trade-image-label">
+              <span id="trade-image-label" class="field-label">Chart image</span>
+              <div id="trade-image" class="image-drop">
+                <img class="image-drop-preview" alt="Selected chart" hidden>
+                <div class="image-drop-prompt">
+                  <svg class="icon" aria-hidden="true"><use href="#icon-image"/></svg>
+                  <span>Drop a screenshot here, or paste it with Ctrl+V</span>
+                </div>
+                <button type="button" class="button image-drop-choose" aria-describedby="trade-image-error"><span class="image-drop-choose-label">Choose image</span></button>
+                <input type="file" accept="image/*" aria-label="Chart image file" hidden>
+              </div>
+              <p id="trade-image-error" class="field-error"></p>
+            </div>
+          </div>
+        </div>
+      </div>
+      <footer class="dialog-footer">
+        <p id="trade-form-error" class="message-error push-start" role="alert"></p>
+        <button type="button" class="button" data-close-dialog>Cancel</button>
+        <button type="submit" id="trade-form-save" class="button button-primary">Save trade</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <!-- Dialog: close an open trade -->
+  <dialog id="close-trade-dialog" class="dialog" aria-labelledby="close-trade-title">
+    <form id="close-trade-form" novalidate autocomplete="off">
+      <header class="dialog-header">
+        <h2 id="close-trade-title">Close trade</h2>
+        <button type="button" class="icon-button" data-close-dialog aria-label="Close">
+          <svg class="icon" aria-hidden="true"><use href="#icon-close"/></svg>
+        </button>
+      </header>
+      <div class="dialog-body">
+        <p class="form-legend"><span class="required-mark" aria-hidden="true">*</span> Required</p>
+        <div class="form-pair">
+          <div class="field" data-field="exitPrice">
+            <label class="field-label" for="close-exit-price">Exit price</label>
+            <input id="close-exit-price" name="exitPrice" class="input" type="text" inputmode="decimal" aria-describedby="close-exit-price-error">
+            <p id="close-exit-price-error" class="field-error"></p>
+          </div>
+          <div class="field" data-field="exitDate">
+            <label class="field-label" for="close-exit-date">Exit date</label>
+            <input id="close-exit-date" name="exitDate" class="input" type="date" aria-describedby="close-exit-date-error">
+            <p id="close-exit-date-error" class="field-error"></p>
+          </div>
+        </div>
+      </div>
+      <footer class="dialog-footer">
+        <p id="close-trade-error" class="message-error push-start" role="alert"></p>
+        <button type="button" class="button" data-close-dialog>Cancel</button>
+        <button type="submit" id="close-trade-save" class="button button-primary">Close trade</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <!-- Dialog: trade detail -->
+  <dialog id="detail-dialog" class="dialog dialog-wide" aria-labelledby="detail-title">
+    <header class="dialog-header">
+      <div class="detail-heading">
+        <span id="detail-logo"></span>
+        <h2 id="detail-title"></h2>
+        <span id="detail-company" class="muted"></span>
+      </div>
+      <button type="button" class="icon-button" data-close-dialog aria-label="Close">
+          <svg class="icon" aria-hidden="true"><use href="#icon-close"/></svg>
+        </button>
+    </header>
+    <div class="dialog-body">
+      <button type="button" id="detail-chart" class="chart-frame" aria-label="Show chart at actual size" aria-pressed="false"></button>
+      <dl id="detail-facts" class="facts"></dl>
+      <section class="detail-section" aria-labelledby="detail-reason-title">
+        <h3 id="detail-reason-title">Why I entered</h3>
+        <p id="detail-reason" class="user-text"></p>
+      </section>
+      <section id="detail-reviews" class="detail-section" aria-labelledby="detail-reviews-title" hidden>
+        <h3 id="detail-reviews-title">AI reviews</h3>
+        <div id="detail-review-list"></div>
+      </section>
+    </div>
+    <footer class="dialog-footer">
+      <button type="button" id="detail-delete" class="button button-destructive push-start">Delete</button>
+      <button type="button" id="detail-edit" class="button">Edit</button>
+      <button type="button" id="detail-close-trade" class="button button-primary">Close trade</button>
+    </footer>
+  </dialog>
+
+  <!-- Dialog: confirmation -->
+  <dialog id="confirm-dialog" class="dialog" role="alertdialog" aria-labelledby="confirm-title" aria-describedby="confirm-text">
+    <div class="dialog-body">
+      <h2 id="confirm-title"></h2>
+      <p id="confirm-text" class="muted"></p>
+    </div>
+    <footer class="dialog-footer">
+      <button type="button" class="button" data-close-dialog autofocus>Cancel</button>
+      <button type="button" id="confirm-accept" class="button"></button>
+    </footer>
+  </dialog>
+
+  <!-- Toasts -->
+  <div id="toast-region" class="toast-region" role="status"></div>
+
+  <!-- Scripts, in dependency order -->
+  <script src="vendor/sql.js/sql-wasm-inline.js"></script>
+  <script src="js/data/tickers.js"></script>
+  <script src="js/domain/dates.js"></script>
+  <script src="js/domain/fields.js"></script>
+  <script src="js/domain/validation.js"></script>
+  <script src="js/domain/metrics.js"></script>
+  <script src="js/domain/filters.js"></script>
+  <script src="js/domain/ticker-search.js"></script>
+  <script src="js/storage/indexed-db.js"></script>
+  <script src="js/storage/migrations.js"></script>
+  <script src="js/storage/database.js"></script>
+  <script src="js/storage/settings-repository.js"></script>
+  <script src="js/storage/images-store.js"></script>
+  <script src="js/storage/trades-repository.js"></script>
+  <script src="js/storage/reviews-repository.js"></script>
+  <script src="js/storage/backup.js"></script>
+  <script src="js/ai/review-error.js"></script>
+  <script src="js/ai/http.js"></script>
+  <script src="js/ai/prompt.js"></script>
+  <script src="js/ai/response-check.js"></script>
+  <script src="js/ai/batching.js"></script>
+  <script src="js/ai/review-service.js"></script>
+  <script src="js/ai/providers/anthropic.js"></script>
+  <script src="js/ai/providers/openai.js"></script>
+  <script src="js/ai/providers/gemini.js"></script>
+  <script src="js/ui/dom.js"></script>
+  <script src="js/ui/format.js"></script>
+  <script src="js/ui/ai-settings.js"></script>
+  <script src="js/ui/image-processing.js"></script>
+  <script src="js/ui/components/skeleton.js"></script>
+  <script src="js/ui/components/toast.js"></script>
+  <script src="js/ui/components/dialog.js"></script>
+  <script src="js/ui/components/logo.js"></script>
+  <script src="js/ui/components/chart-image.js"></script>
+  <script src="js/ui/components/image-drop.js"></script>
+  <script src="js/ui/components/autocomplete.js"></script>
+  <script src="js/ui/components/review-card.js"></script>
+  <script src="js/ui/views/form-fields.js"></script>
+  <script src="js/ui/views/trade-form.js"></script>
+  <script src="js/ui/views/close-trade.js"></script>
+  <script src="js/ui/views/trade-detail.js"></script>
+  <script src="js/ui/views/trades-table.js"></script>
+  <script src="js/ui/views/trades-view.js"></script>
+  <script src="js/ui/views/review-selection.js"></script>
+  <script src="js/ui/views/review-view.js"></script>
+  <script src="js/ui/views/settings-view.js"></script>
+  <script src="js/ui/views/backup-panel.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

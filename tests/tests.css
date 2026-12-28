@@ -1,0 +1,13 @@
+/* Test page layout. */
+body {
+  display: block;
+  padding: var(--space-5);
+}
+
+h2 {
+  margin-top: var(--space-5);
+}
+
+.failed {
+  color: var(--negative);
+}

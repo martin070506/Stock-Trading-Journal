@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Stock Notebook tests</title>
+  <link rel="stylesheet" href="../css/tokens.css">
+  <link rel="stylesheet" href="../css/base.css">
+  <link rel="stylesheet" href="tests.css">
+</head>
+<body>
+  <h1>Stock Notebook tests</h1>
+  <p id="result" role="status">Running</p>
+
+  <!-- Code under test. Nothing here opens the database or uses the network -->
+  <script src="../js/data/tickers.js"></script>
+  <script src="../js/domain/dates.js"></script>
+  <script src="../js/domain/fields.js"></script>
+  <script src="../js/domain/validation.js"></script>
+  <script src="../js/domain/metrics.js"></script>
+  <script src="../js/domain/filters.js"></script>
+  <script src="../js/domain/ticker-search.js"></script>
+  <script src="../js/ai/review-error.js"></script>
+  <script src="../js/ai/http.js"></script>
+  <script src="../js/ai/prompt.js"></script>
+  <script src="../js/ai/response-check.js"></script>
+  <script src="../js/ai/batching.js"></script>
+  <script src="../js/ai/review-service.js"></script>
+  <script src="../js/ai/providers/anthropic.js"></script>
+  <script src="../js/ai/providers/openai.js"></script>
+  <script src="../js/ai/providers/gemini.js"></script>
+
+  <!-- Tests -->
+  <script src="runner.js"></script>
+  <script src="domain-tests.js"></script>
+  <script src="ai-tests.js"></script>
+  <script src="run.js"></script>
+</body>
+</html>

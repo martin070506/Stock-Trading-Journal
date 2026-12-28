@@ -1,0 +1,358 @@
+/* Trades table and trade detail. */
+
+/* Filters */
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3) var(--space-4);
+  margin: var(--space-3) 0;
+}
+
+.toolbar-inputs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+
+.toolbar-date {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--text-muted);
+  font-size: var(--text-small);
+}
+
+.toolbar-date .input {
+  color: var(--text);
+}
+
+.chip-divider {
+  width: var(--line);
+  height: var(--space-4);
+  background: var(--control-border);
+}
+
+/* Sortable headers */
+.sort-button {
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-small);
+  background: none;
+  cursor: pointer;
+}
+
+.sort-button:hover,
+[aria-sort] .sort-button {
+  color: var(--text);
+}
+
+[aria-sort="ascending"] .sort-button::after {
+  content: " \2191";
+}
+
+[aria-sort="descending"] .sort-button::after {
+  content: " \2193";
+}
+
+/* Table */
+.trades-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.trades-table th {
+  position: sticky;
+  top: var(--header-height);
+  z-index: 1;
+  padding: var(--space-2) var(--space-3);
+  background: var(--bg);
+  box-shadow: inset 0 calc(-1 * var(--line)) var(--hairline);
+  color: var(--text-muted);
+  font-size: var(--text-small);
+  font-weight: var(--weight-medium);
+  text-align: left;
+  white-space: nowrap;
+}
+
+.trades-table td {
+  height: calc(var(--thumb-height) + var(--space-4));
+  padding: var(--space-2) var(--space-3);
+  border-bottom: var(--line) solid var(--hairline);
+  white-space: nowrap;
+}
+
+.trades-table tbody tr {
+  cursor: pointer;
+}
+
+.trades-table tbody tr:hover {
+  background: var(--surface);
+}
+
+.trades-table .numeric {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+/* Ticker cell */
+.ticker-cell {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.ticker-text {
+  display: grid;
+  justify-items: start;
+  min-width: 0;
+}
+
+.ticker-button {
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-small);
+  background: none;
+  font-weight: var(--weight-strong);
+  cursor: pointer;
+}
+
+.ticker-company {
+  max-width: 20ch;
+  overflow: hidden;
+  color: var(--text-muted);
+  font-size: var(--text-small);
+  text-overflow: ellipsis;
+}
+
+/* Logos */
+.logo {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: var(--logo-size);
+  height: var(--logo-size);
+  flex: none;
+  overflow: hidden;
+  border-radius: var(--radius-small);
+  background: var(--surface-hover);
+  color: var(--text-muted);
+  font-size: var(--text-small);
+  font-weight: var(--weight-strong);
+}
+
+.logo-loaded {
+  background: var(--logo-backdrop);
+}
+
+.logo-image,
+.logo-placeholder {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.logo-image {
+  object-fit: contain;
+}
+
+/* Other cells */
+.direction {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.direction .icon {
+  color: var(--text-muted);
+}
+
+.profit {
+  font-weight: var(--weight-medium);
+}
+
+.profit-amount {
+  display: block;
+  font-size: var(--text-small);
+  font-weight: normal;
+}
+
+.thumb {
+  display: grid;
+  place-items: center;
+  width: var(--thumb-width);
+  height: var(--thumb-height);
+  overflow: hidden;
+  border-radius: var(--radius-small);
+  background: var(--surface-raised);
+  color: var(--text-muted);
+}
+
+.thumb .skeleton,
+.thumb-image {
+  width: 100%;
+  height: 100%;
+}
+
+/* Table skeleton, shown until the database is open */
+.table-skeleton {
+  display: grid;
+}
+
+.table-skeleton-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-5);
+  height: calc(var(--thumb-height) + var(--space-4));
+  padding: 0 var(--space-3);
+  border-bottom: var(--line) solid var(--hairline);
+}
+
+.table-skeleton-row .skeleton {
+  flex: 1;
+  height: var(--space-3);
+}
+
+.table-skeleton-row .skeleton:first-child {
+  flex: none;
+  width: var(--logo-size);
+  height: var(--logo-size);
+}
+
+.table-skeleton-row .skeleton:last-child {
+  flex: none;
+  width: var(--thumb-width);
+  height: var(--thumb-height);
+}
+
+/* Trade detail */
+.detail-heading {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.detail-heading .muted {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chart-frame {
+  display: block;
+  width: 100%;
+  max-height: 50vh;
+  padding: 0;
+  overflow: auto;
+  border: var(--line) solid var(--hairline);
+  border-radius: var(--radius-control);
+  background: var(--bg);
+  cursor: zoom-in;
+}
+
+.chart-frame:active:not(:disabled) {
+  /* A shrinking chart would be distracting: this button is a picture first. */
+  transform: none;
+}
+
+.chart-image {
+  display: block;
+  width: 100%;
+  max-height: calc(50vh - var(--space-1));
+  object-fit: contain;
+}
+
+.chart-frame[data-zoomed="true"] {
+  cursor: zoom-out;
+}
+
+.chart-frame[data-zoomed="true"] .chart-image {
+  width: auto;
+  max-width: none;
+  max-height: none;
+}
+
+.chart-placeholder {
+  height: 40vh;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: var(--space-4);
+}
+
+.fact dt {
+  color: var(--text-muted);
+  font-size: var(--text-small);
+}
+
+.fact dd {
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--weight-medium);
+}
+
+.user-text {
+  max-width: 75ch;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.detail-section {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.dialog-footer .push-start {
+  margin-right: auto;
+}
+
+/* Narrower screens drop the least important columns first */
+@media (max-width: 1240px) {
+  .column-riskReward {
+    display: none;
+  }
+}
+
+@media (max-width: 1120px) {
+  .column-takeProfit,
+  .column-stopLoss {
+    display: none;
+  }
+}
+
+@media (max-width: 900px) {
+  .column-chart,
+  .column-exitPrice {
+    display: none;
+  }
+}
+
+@media (max-width: 720px) {
+  .column-entryPrice,
+  .column-direction {
+    display: none;
+  }
+
+  .trades-table th {
+    /* The header wraps onto two lines here, so a fixed offset would not match its height. */
+    position: static;
+  }
+}
+
+@media (max-width: 520px) {
+  .column-entryDate,
+  .ticker-company {
+    display: none;
+  }
+
+  .trades-table th,
+  .trades-table td {
+    padding-right: var(--space-2);
+    padding-left: var(--space-2);
+  }
+}
